@@ -1,0 +1,47 @@
+MODULE DriveClubShipmentCost;
+
+REQUIRE ShipmentCost, ProjectShipment;
+
+NAMESPACE DriveClub;
+
+// shipment
+
+roundedCostPrice 'Unit cost' (ShipmentLine l) = NUMERIC[14,2](costPrice(l));
+
+EXTEND FORM shipment
+    PROPERTIES(l) READONLY roundedCostPrice, lineCostAmount 'Cost' = costAmount
+    PROPERTIES(s) READONLY shipmentCostAmount 'Total cost' = costAmount
+;
+
+DESIGN shipment {
+    footer {
+        MOVE PROPERTY(shipmentCostAmount);
+    }
+}
+
+// shipments
+
+EXTEND FORM shipments
+    PROPERTIES(s) READONLY shipmentCostAmount 'Cost' = costAmount
+;
+
+// project
+
+shipmentsCostAmount 'Total cost' (Project p) = GROUP SUM costAmount(Shipment s) IF project(s) = p;
+
+EXTEND FORM project
+    PROPERTIES(s) READONLY shipmentCostAmount 'Cost' = costAmount
+    PROPERTIES(p) READONLY shipmentsCostAmount
+;
+
+DESIGN project {
+    footer {
+        MOVE PROPERTY(shipmentsCostAmount(p));
+    }
+}
+
+// projects
+
+EXTEND FORM projects
+    PROPERTIES(p) READONLY projectsCostAmount 'Cost' = shipmentsCostAmount AFTER nameManager(p)
+;
